@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { IoCloseOutline } from "react-icons/io5";
 import { createClient } from "@/lib/supabase/client";
+import { getCicloForDate, formatCicloLabel, todayDateStr } from '@/lib/ciclos';
 
 interface ModalProps {
   isOpen: boolean;
@@ -24,22 +25,23 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [cantidad, setCantidad] = useState<string>("");
-  const [fecha, setFecha] = useState<string>("2026-03-06");
+  const [fecha, setFecha] = useState<string>(todayDateStr());
   const [categoriaId, setCategoriaId] = useState<string>("");
   const [nombre, setNombre] = useState<string>("");
   const [detalles, setDetalles] = useState<string>("");
 
   const isEditing = Boolean(initialExpense?.id);
 
+  // Ciclo al que pertenece la fecha ingresada
+  const cicloPreview = fecha ? getCicloForDate(fecha) : null;
+
   useEffect(() => {
     if (!isOpen) return;
-
     let cancelled = false;
 
     async function loadCategorias() {
       setIsLoadingCategorias(true);
       const supabase = createClient();
-
       const { data, error } = await supabase
         .from("categorias")
         .select("id,nombre")
@@ -61,10 +63,7 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
     }
 
     loadCategorias();
-
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [isOpen]);
 
   useEffect(() => {
@@ -76,18 +75,14 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
     if (!isOpen) return;
 
     if (initialExpense?.id) {
-      setCantidad(
-        typeof initialExpense.cantidad === "number" ? String(initialExpense.cantidad) : ""
-      );
-      setFecha(initialExpense.fecha ?? "2026-03-06");
-      setCategoriaId(
-        typeof initialExpense.categoria === "number" ? String(initialExpense.categoria) : ""
-      );
+      setCantidad(typeof initialExpense.cantidad === "number" ? String(initialExpense.cantidad) : "");
+      setFecha(initialExpense.fecha ?? todayDateStr());
+      setCategoriaId(typeof initialExpense.categoria === "number" ? String(initialExpense.categoria) : "");
       setNombre(initialExpense.nombre ?? "");
       setDetalles(initialExpense.detalles ?? "");
     } else {
       setCantidad("");
-      setFecha("2026-03-06");
+      setFecha(todayDateStr());
       setCategoriaId("");
       setNombre("");
       setDetalles("");
@@ -105,17 +100,14 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
       setSubmitError("Ingresa un monto válido.");
       return;
     }
-
     if (!fecha) {
       setSubmitError("Selecciona una fecha.");
       return;
     }
-
-    if (!Number.isFinite(categoriaNumber)) {
+    if (!Number.isFinite(categoriaNumber) || categoriaNumber === 0) {
       setSubmitError("Selecciona una categoría.");
       return;
     }
-
     if (!nombre.trim()) {
       setSubmitError("Ingresa un nombre para el gasto.");
       return;
@@ -152,27 +144,21 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-[#121418] w-full max-w-md rounded-3xl border border-[#1f2228] p-6 shadow-2xl">
-        
+
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-white text-lg font-bold">{isEditing ? "Editar Gasto" : "Agregar Gasto"}</h2>
-          <button 
-            onClick={onClose}
-            className="text-gray-400 hover:text-white transition-colors"
-          >
+          <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
             <IoCloseOutline size={24} />
           </button>
         </div>
 
-      
-
-        {/* Formulario */}
         <div className="space-y-5">
           {/* Nombre */}
           <div>
             <label className="block text-gray-500 text-[10px] font-bold tracking-widest uppercase mb-2">Nombre</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Nombre del gasto"
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
@@ -184,8 +170,8 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
             {/* Monto */}
             <div>
               <label className="block text-gray-500 text-[10px] font-bold tracking-widest uppercase mb-2">Monto</label>
-              <input 
-                type="number" 
+              <input
+                type="number"
                 placeholder="0.00"
                 value={cantidad}
                 onChange={(e) => setCantidad(e.target.value)}
@@ -195,12 +181,18 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
             {/* Fecha */}
             <div>
               <label className="block text-gray-500 text-[10px] font-bold tracking-widest uppercase mb-2">Fecha</label>
-              <input 
-                type="date" 
+              <input
+                type="date"
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
                 className="w-full bg-[#09090b] border border-[#1f2228] rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#3b82f6] transition-colors [color-scheme:dark]"
               />
+              {/* Preview del ciclo al que pertenece esta fecha */}
+              {cicloPreview && (
+                <p className="text-[10px] text-blue-400 mt-1 truncate">
+                  Ciclo: {formatCicloLabel(cicloPreview)}
+                </p>
+              )}
             </div>
           </div>
 
@@ -216,13 +208,9 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
                 <option disabled>Cargando...</option>
               ) : (
                 <>
-                  <option value="" disabled>
-                    Seleccionar categoría
-                  </option>
+                  <option value="" disabled>Seleccionar categoría</option>
                   {categorias.map((cat) => (
-                    <option key={cat.id} value={String(cat.id)}>
-                      {cat.nombre}
-                    </option>
+                    <option key={cat.id} value={String(cat.id)}>{cat.nombre}</option>
                   ))}
                 </>
               )}
@@ -232,7 +220,7 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
           {/* Nota */}
           <div>
             <label className="block text-gray-500 text-[10px] font-bold tracking-widest uppercase mb-2">Nota</label>
-            <textarea 
+            <textarea
               placeholder="¿En qué fue este gasto?"
               rows={2}
               value={detalles}
@@ -242,15 +230,12 @@ export default function AddExpenseModal({ isOpen, onClose, onCreated, initialExp
           </div>
         </div>
 
-        {submitError ? (
-          <div className="mt-4 text-xs text-red-400">
-            {submitError}
-          </div>
-        ) : null}
+        {submitError && (
+          <div className="mt-4 text-xs text-red-400">{submitError}</div>
+        )}
 
-        {/* Footer / Botones */}
         <div className="flex justify-end gap-3 mt-8">
-          <button 
+          <button
             onClick={onClose}
             className="px-6 py-2.5 rounded-xl text-gray-400 font-medium hover:bg-white/5 transition-colors"
             disabled={isSubmitting}

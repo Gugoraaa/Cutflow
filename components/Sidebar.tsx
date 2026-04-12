@@ -1,12 +1,14 @@
 "use client";
-import { LuLayoutGrid, LuWallet, LuCoins } from "react-icons/lu";
+import { LuLayoutGrid, LuWallet, LuCoins, LuCalendarDays, LuZap } from "react-icons/lu";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const menuItems = [
-  { name: 'Panel', icon: <LuLayoutGrid size={20} />, href: '/' },
-  { name: 'Gastos', icon: <LuWallet size={20} />, href: '/gastos' },
-  { name: 'Ingresos', icon: <LuCoins size={20} />, href: '/ingresos' },
+  { name: 'Panel',    icon: <LuLayoutGrid size={20} />,    href: '/' },
+  { name: 'Gastos',   icon: <LuWallet size={20} />,        href: '/gastos' },
+  { name: 'Ingresos', icon: <LuCoins size={20} />,         href: '/ingresos' },
+  { name: 'Ciclos',   icon: <LuCalendarDays size={20} />,  href: '/ciclos' },
+  { name: 'IA',       icon: <LuZap size={20} />,          href: '/ia' },
 ];
 
 export default function Sidebar() {
